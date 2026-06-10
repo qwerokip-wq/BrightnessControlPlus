@@ -5,12 +5,12 @@ using System.Runtime.InteropServices;
 // General Information about an assembly is controlled through the following 
 // set of attributes. Change these attribute values to modify the information
 // associated with an assembly.
-[assembly: AssemblyTitle("Brightness Control")]
+[assembly: AssemblyTitle("Brightness Control+")]
 [assembly: AssemblyDescription("Controls the brightness of the screen")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany("BitIT s.r.o.")]
-[assembly: AssemblyProduct("Brightness Control")]
-[assembly: AssemblyCopyright("Copyright © BitIT s.r.o. 2017")]
+[assembly: AssemblyCompany("")]
+[assembly: AssemblyProduct("Brightness Control+")]
+[assembly: AssemblyCopyright("Copyright © qwerokip-wq 2026")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 

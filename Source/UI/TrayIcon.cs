@@ -1,8 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Deployment.Application;
+using System.Linq;
 using System.Drawing;
 using System.Windows.Forms;
+using Microsoft.Win32;
 using TrayToolkit.Helpers;
 using TrayToolkit.OS.Display;
 using TrayToolkit.OS.Input;
@@ -19,7 +20,7 @@ namespace BrightnessControl.UI
         private readonly Dictionary<int, MenuItem> levelButtons = new Dictionary<int, MenuItem>();
 
 
-        public TrayIcon() : base("Brightness Control", "https://github.com/poulicek/BrightnessControl")
+        public TrayIcon() : base("Brightness Control+", "https://github.com/qwerokip-wq/BrightnessControl-")
         {
             
         }
@@ -38,20 +39,64 @@ namespace BrightnessControl.UI
 
             base.OnLoad(e);
 
-            // The following code doesn't work realiably. After publishing to store, the app shows the tooltip with every launch.
-            //
-            //            var displayToolTip = ApplicationDeployment.IsNetworkDeployed && ApplicationDeployment.CurrentDeployment.IsFirstRun;
-            //#if DEBUG
-            //            displayToolTip = true;
-            //#endif
-            //
-            //            if (displayToolTip)
-            //            {
-            //                BalloonTooltip.Show("Brightness Control",
-            //                    ResourceHelper.GetResourceImage("Resources.Icon.png"),
-            //                    $"Use mouse wheel over the app icon to adjust screen brightness.{Environment.NewLine}" +
-            //                    $"(Make sure your monitor has DDC/CI enabled.)");
-            //            }
+            hookAutostart();
+        }
+
+        private void hookAutostart()
+        {
+            try
+            {
+                var field = typeof(TrayIconBase).GetField("trayIcon",
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                var ni = field?.GetValue(this) as NotifyIcon;
+                if (ni == null) return;
+
+                var strip = new ContextMenuStrip();
+                strip.Opening += (s, ev) =>
+                {
+                    var levelMap = this.levelButtons;
+                    foreach (ToolStripItem tsi in strip.Items)
+                    {
+                        if (tsi is ToolStripMenuItem mi && mi != strip.Items[strip.Items.Count - 1])
+                        {
+                            var text = mi.Text;
+                            if (text.EndsWith("%"))
+                            {
+                                var level = int.Parse(text.TrimEnd('%'));
+                                mi.Checked = levelMap.ContainsKey(level) && levelMap[level].Checked;
+                            }
+                        }
+                    }
+                };
+                if (ni.ContextMenu != null)
+                {
+                    foreach (MenuItem item in ni.ContextMenu.MenuItems)
+                    {
+                        if (item.Text == "-")
+                            strip.Items.Add(new ToolStripSeparator());
+                        else
+                        {
+                            var tsi = new ToolStripMenuItem(item.Text);
+                            tsi.Click += (s, ev) => item.PerformClick();
+                            tsi.Checked = item.Checked;
+                            strip.Items.Add(tsi);
+                        }
+                    }
+                }
+                var mAutostart = new ToolStripMenuItem("Run at startup");
+                mAutostart.Checked = isAutostartEnabled();
+                mAutostart.Click += (s, ev) =>
+                {
+                    onAutostartClick();
+                    mAutostart.Checked = isAutostartEnabled();
+                };
+                strip.Items.Add(new ToolStripSeparator());
+                strip.Items.Add(mAutostart);
+
+                ni.ContextMenuStrip = strip;
+                ni.ContextMenu = null;
+            }
+            catch { }
         }
 
         protected override void Dispose(bool isDisposing)
@@ -159,20 +204,51 @@ namespace BrightnessControl.UI
             return items;
         }
 
+        private static bool isAutostartEnabled()
+        {
+            using (var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", false))
+                return key?.GetValue("BrightnessControl") != null;
+        }
+
+        private void onAutostartClick()
+        {
+            using (var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
+            {
+                if (key.GetValue("BrightnessControl") == null)
+                    key.SetValue("BrightnessControl", Application.ExecutablePath);
+                else
+                    key.DeleteValue("BrightnessControl", false);
+            }
+        }
+
 
         /// <summary>
         /// Loads the brightness levels according to the capabilities
         /// </summary>
+        private int[] getBrightnessLevels()
+        {
+            var levels = this.brightness.GetBrightnessLevels().ToList();
+
+            if (!levels.Contains(40))
+            {
+                levels.Add(40);
+                levels.Sort();
+            }
+
+            return levels.ToArray();
+        }
+
         private void loadBrightnessLevels()
         {
             this.levelButtons.Clear();
 
             var value = this.brightness.CurrentValue;
-            var levels = this.brightness.GetBrightnessLevels();
+            var levels = this.getBrightnessLevels();
+
             for (int i = levels.Length - 1; i >= 0; i--)
             {
                 var level = levels[i];
-                var btn = new MenuItem(levels[i] + "%", onBrightnessLevel);
+                var btn = new MenuItem(level + "%", onBrightnessLevel);
                 btn.Checked = level == value;
 
                 this.levelButtons[level] = btn;
@@ -214,7 +290,7 @@ namespace BrightnessControl.UI
             private void switchBrightness(bool forward, bool cycle = false)
         {
             var value = this.brightness.CurrentValue;
-            var levels = this.brightness.GetBrightnessLevels();
+            var levels = this.getBrightnessLevels();
 
 
             if (forward)
@@ -264,9 +340,9 @@ namespace BrightnessControl.UI
         protected override void onTrayIconClick(object sender, MouseEventArgs e)
         {
             if (e.Button == MouseButtons.Left)
-                this.switchBrightness((Control.ModifierKeys & Keys.Shift) != Keys.Shift);
+                this.switchBrightness((Control.ModifierKeys & Keys.Shift) != Keys.Shift, true);
             else if (e.Button == MouseButtons.Middle)
-                this.switchBrightness(false);
+                this.switchBrightness(false, true);
         }
 
         private void onBrightnessChanged(int brightness)

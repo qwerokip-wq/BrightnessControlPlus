@@ -10,9 +10,6 @@ namespace BrightnessControl
     {
         private static readonly Mutex mutex = new Mutex(false, Assembly.GetExecutingAssembly().GetName().Name);
 
-        /// <summary>
-        /// The main entry point for the application.
-        /// </summary>
         [STAThread]
         static void Main()
         {
