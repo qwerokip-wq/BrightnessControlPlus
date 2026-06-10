@@ -6,4 +6,4 @@
 
 В последней версии яркость можно регулировать колёсиком мыши при наведении на иконку — как громкость в Windows 11.
 
-![Brightness Control+](https://raw.githubusercontent.com/qwerokip-wq/BrightnessControlPlus/master/menu2.png)
+![Brightness Control+](https://raw.githubusercontent.com/qwerokip-wq/BrightnessControlPlus/master/Resources/menu2.png)
