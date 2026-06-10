@@ -20,7 +20,7 @@ namespace BrightnessControl.UI
         private readonly Dictionary<int, MenuItem> levelButtons = new Dictionary<int, MenuItem>();
 
 
-        public TrayIcon() : base("Brightness Control+", "https://github.com/qwerokip-wq/BrightnessControl-")
+        public TrayIcon() : base("Brightness Control+", "https://github.com/qwerokip-wq/BrightnessControlPlus")
         {
             
         }
